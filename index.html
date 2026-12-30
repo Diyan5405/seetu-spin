@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seetu Spin</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#101827;
+ color:white;
+ text-align:center;
+}
+header{padding:25px;background:#17243a}
+h1{color:#ffd54a;margin:0}
+main{padding:20px;max-width:450px;margin:auto}
+.card{
+ background:#1d2c44;
+ border-radius:18px;
+ padding:22px;
+ margin-top:20px;
+}
+input{
+ width:100%;padding:14px;
+ border-radius:10px;border:0;
+ font-size:17px;margin:10px 0;
+}
+button{
+ width:100%;padding:15px;
+ border:0;border-radius:12px;
+ background:#ffc928;color:#172033;
+ font-weight:bold;font-size:18px;
+ margin-top:12px;
+}
+.number{
+ font-size:75px;color:#ffd54a;
+ font-weight:bold;margin:20px;
+}
+.small{color:#b9c7d9;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>🎯 SEETU SPIN</h1>
+<p>12 Players • 12 Numbers</p>
+</header>
+<main>
+<div class="card">
+<h2>பங்கேற்பாளர் பதிவு</h2>
+<input id="playerName" placeholder="உங்கள் பெயரை எழுதுங்கள்">
+<button onclick="joinGame()">JOIN</button>
+</div>
+<div class="card">
+<h2>உங்கள் எண்</h2>
+<div class="number" id="result">?</div>
+<button onclick="spinGame()">START SPIN</button>
+<p class="small" id="message">பதிவு செய்த பின்னர் Spin செய்யுங்கள்</p>
+</div>
+</main>
+<script>
+function joinGame(){
+ const name=document.getElementById("playerName").value.trim();
+ if(!name){alert("உங்கள் பெயரை உள்ளிடுங்கள்");return;}
+ localStorage.setItem("seetuName",name);
+ document.getElementById("message").innerText="வரவேற்கிறோம் "+name;
+}
+function spinGame(){
+ alert("Firebase பாதுகாப்பான எண் ஒதுக்கீடு இணைக்கப்பட்ட பிறகு Spin செயல்படும்.");
+}
+</script>
+</body>
+</html>
