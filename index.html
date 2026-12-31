@@ -14,6 +14,16 @@ main{max-width:480px;margin:auto;padding:16px}
 input{width:100%;padding:14px;border:0;border-radius:9px;margin:8px 0;font-size:16px}
 button{width:100%;padding:14px;border:0;border-radius:10px;background:#ffc928;color:#172033;font-size:17px;font-weight:bold;margin-top:10px}
 button:disabled{opacity:.5}
+ button{
+  cursor:pointer;
+  transition:transform 0.12s, box-shadow 0.12s;
+  box-shadow:0 5px 0 #b8860b;
+}
+
+button:active{
+  transform:translateY(5px);
+  box-shadow:0 0 0 #b8860b;
+}
 .number{font-size:80px;color:#ffd54a;font-weight:bold;margin:15px}
 .small{color:#b9c7d9;font-size:13px}
 .hidden{display:none}
@@ -43,7 +53,7 @@ button:disabled{opacity:.5}
     #8e24aa 300deg 330deg,
     #00838f 330deg 360deg
   );
-  transition:transform 5s cubic-bezier(.12,.7,.15,1);
+  transition:transform 35s cubic-bezier(.12,.7,.15,1);
 }
 .pointer{
   position:absolute;
@@ -280,7 +290,7 @@ $("wheel").style.transform =
 $("spinMessage").innerText =
   "சீட்டு குலுக்கப்படுகிறது...";
 
-await new Promise(resolve => setTimeout(resolve, 25000));
+await new Promise(resolve => setTimeout(resolve, 35000));
   $("result").innerText=assigned;
   $("spinMessage").innerText="உங்கள் சீட்டு உறுதிசெய்யப்பட்டது!";
  }catch(e){
