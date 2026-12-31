@@ -177,7 +177,7 @@ async function showExistingNumber(uid){
  const snap = await getDoc(doc(membersRef,uid));
  if(snap.exists()){
   const p=snap.data();
-  $("result").innerText=p.number;
+  $("result").innerText=p.number || "?";
   $("spinBtn").disabled=true;
   $("spinMessage").innerText="உங்கள் எண் ஏற்கனவே உறுதி செய்யப்பட்டுள்ளது";
   return true;
@@ -193,7 +193,14 @@ $("joinBtn").onclick = async () => {
  }
 
  try{
-  const user=await ensureAnonymous();
+  const oldName=localStorage.getItem("seetuName");
+
+if(auth.currentUser && auth.currentUser.isAnonymous &&
+   oldName && oldName !== name){
+  await signOut(auth);
+}
+
+const user=await ensureAnonymous();
   localStorage.setItem("seetuName",name);
   localStorage.setItem("seetuUid",user.uid);
   $("joinMessage").innerText="WELCOME "+name;
