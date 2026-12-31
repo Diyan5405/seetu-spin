@@ -87,7 +87,7 @@ button:disabled{opacity:.5}
 </div>
 
 <div class="card hidden" id="spinPage">
-<h2>உங்கள் சீட்டு</h2>
+<h2>உங்கள் சீட்டைக் குலுக்கவும்</h2>
  <p id="welcomeMember">Welcome!</p>
  <div class="wheel-area">
   <div class="pointer">▼</div>
@@ -179,7 +179,7 @@ async function showExistingNumber(uid){
   const p=snap.data();
   $("result").innerText=p.number || "?";
   $("spinBtn").disabled=true;
-  $("spinMessage").innerText="உங்கள் எண் ஏற்கனவே உறுதி செய்யப்பட்டுள்ளது";
+  $("spinMessage").innerText="உங்கள் சீட்டு ஏற்கனவே உறுதி செய்யப்பட்டுள்ளது";
   return true;
  }
  return false;
@@ -251,7 +251,7 @@ $("spinBtn").onclick = async () => {
    }
 
    if(available.length===0){
-    throw new Error("அனைத்து எண்களும் வழங்கப்பட்டுவிட்டன");
+    throw new Error("அனைத்து சீட்டுகளும் குலுக்கப்பட்டுவிட்டன");
    }
 
    const selected=available[
@@ -280,7 +280,7 @@ $("wheel").style.transform =
 $("spinMessage").innerText =
   "சீட்டு குலுக்கப்படுகிறது...";
 
-await new Promise(resolve => setTimeout(resolve, 15000));
+await new Promise(resolve => setTimeout(resolve, 25000));
   $("result").innerText=assigned;
   $("spinMessage").innerText="உங்கள் சீட்டு உறுதிசெய்யப்பட்டது!";
  }catch(e){
@@ -366,7 +366,7 @@ $("csvBtn").onclick=()=>{
 };
 
 $("newRoundBtn").onclick=async()=>{
- if(!confirm("புதிய சுற்றை ஆரம்பிக்கவா?"))return;
+ if(!confirm("புதிய சீட்டை ஆரம்பிக்கவா?"))return;
 
  try{
   const snapshot=await getDocs(membersRef);
@@ -385,7 +385,7 @@ $("newRoundBtn").onclick=async()=>{
 
   currentResults=[];
   $("result").innerText="?";
-  $("adminMessage").innerText="புதிய சுற்று ஆரம்பிக்கப்பட்டது";
+  $("adminMessage").innerText="புதிய சீட்டு ஆரம்பிக்கப்பட்டது";
   await loadResults();
  }catch(e){
   $("adminMessage").innerText="பிழை: "+e.message;
