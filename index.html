@@ -18,6 +18,58 @@ button:disabled{opacity:.5}
 .small{color:#b9c7d9;font-size:13px}
 .hidden{display:none}
 .result{text-align:left;padding:10px;border-bottom:1px solid #40516a}
+ .wheel-area{
+  position:relative;
+  width:280px;
+  height:300px;
+  margin:20px auto;
+}
+.wheel{
+  width:280px;
+  height:280px;
+  border-radius:50%;
+  border:7px solid #ffd54a;
+  background:conic-gradient(
+    #e53935 0deg 30deg,
+    #1565c0 30deg 60deg,
+    #2e7d32 60deg 90deg,
+    #f9a825 90deg 120deg,
+    #8e24aa 120deg 150deg,
+    #00838f 150deg 180deg,
+    #e53935 180deg 210deg,
+    #1565c0 210deg 240deg,
+    #2e7d32 240deg 270deg,
+    #f9a825 270deg 300deg,
+    #8e24aa 300deg 330deg,
+    #00838f 330deg 360deg
+  );
+  transition:transform 5s cubic-bezier(.12,.7,.15,1);
+}
+.pointer{
+  position:absolute;
+  top:0;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:2;
+  color:#fff;
+  font-size:32px;
+}
+ .wheel{
+  position:relative;
+}
+.wheel-number{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:30px;
+  margin-left:-15px;
+  margin-top:-15px;
+  text-align:center;
+  font-size:19px;
+  font-weight:bold;
+  color:white;
+  text-shadow:1px 1px 3px black;
+}
 </style>
 </head>
 <body>
@@ -36,6 +88,10 @@ button:disabled{opacity:.5}
 
 <div class="card hidden" id="spinPage">
 <h2>உங்கள் எண்</h2>
+ <div class="wheel-area">
+  <div class="pointer">▼</div>
+  <div class="wheel" id="wheel"></div>
+ </div>
 <div class="number" id="result">?</div>
 <button id="spinBtn" disabled>START SPIN</button>
 <p id="spinMessage" class="small">முதலில் JOIN செய்யுங்கள்</p>
@@ -95,6 +151,16 @@ const membersRef = collection(db,"Seetu","main","members");
 let currentResults = [];
 
 const $ = id => document.getElementById(id);
+ const wheel = $("wheel");
+
+for(let n=1; n<=12; n++){
+  const label = document.createElement("div");
+  label.className = "wheel-number";
+  label.innerText = n;
+  label.style.transform =
+    `rotate(${(n-1)*30}deg) translateY(-105px) rotate(-${(n-1)*30}deg)`;
+  wheel.appendChild(label);
+}
 
 async function ensureAnonymous(){
  if(auth.currentUser && !auth.currentUser.isAnonymous){
@@ -197,7 +263,15 @@ $("spinBtn").onclick = async () => {
 
    return selected;
   });
+const stopAngle = 1800 - (assigned - 1) * 30;
 
+$("wheel").style.transform =
+  `rotate(${stopAngle}deg)`;
+
+$("spinMessage").innerText =
+  "ராட்டினம் சுழல்கிறது...";
+
+await new Promise(resolve => setTimeout(resolve, 5200));
   $("result").innerText=assigned;
   $("spinMessage").innerText="உங்கள் எண் உறுதிசெய்யப்பட்டது!";
  }catch(e){
