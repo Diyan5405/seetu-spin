@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ta">
 <head>
@@ -73,7 +72,7 @@ import {
 
 import {
  getFirestore, doc, getDoc, collection, getDocs,
- runTransaction, writeBatch, updateDoc
+ runTransaction, writeBatch
 } from
 "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -91,40 +90,60 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-const gameRef = doc(db,"games","main");
+const gameRef = doc(db,"seetu","main");
+const membersRef = collection(db,"seetu","main","members");
 
 let currentResults = [];
 
 const $ = id => document.getElementById(id);
 
 async function ensureAnonymous(){
+ if(auth.currentUser && !auth.currentUser.isAnonymous){
+  await signOut(auth);
+ }
  if(!auth.currentUser){
   await signInAnonymously(auth);
  }
  return auth.currentUser;
 }
 
-$("joinBtn").onclick = async () => {
- const name = $("playerName").value.trim();
+async function showExistingNumber(uid){
+ const snap = await getDoc(doc(membersRef,uid));
+ if(snap.exists()){
+  const p=snap.data();
+  $("result").innerText=p.number;
+  $("spinBtn").disabled=true;
+  $("spinMessage").innerText="உங்கள் எண் ஏற்கனவே உறுதி செய்யப்பட்டுள்ளது";
+  return true;
+ }
+ return false;
+}
 
+$("joinBtn").onclick = async () => {
+ const name=$("playerName").value.trim();
  if(!name){
   $("joinMessage").innerText="உங்கள் பெயரை உள்ளிடுங்கள்";
   return;
  }
 
  try{
-  await ensureAnonymous();
+  const user=await ensureAnonymous();
   localStorage.setItem("seetuName",name);
+  localStorage.setItem("seetuUid",user.uid);
   $("joinMessage").innerText="வரவேற்கிறோம் "+name;
-  $("spinBtn").disabled=false;
-  $("spinMessage").innerText="START SPIN அழுத்துங்கள்";
+
+  const already=await showExistingNumber(user.uid);
+  if(!already){
+   $("spinBtn").disabled=false;
+   $("spinMessage").innerText="START SPIN அழுத்துங்கள்";
+  }
  }catch(e){
   $("joinMessage").innerText="பிழை: "+e.message;
  }
 };
 
 $("spinBtn").onclick = async () => {
- const name = localStorage.getItem("seetuName");
+ const name=localStorage.getItem("seetuName");
  if(!name){
   $("spinMessage").innerText="முதலில் JOIN செய்யுங்கள்";
   return;
@@ -134,57 +153,44 @@ $("spinBtn").onclick = async () => {
  $("spinMessage").innerText="எண் தேர்வு செய்யப்படுகிறது...";
 
  try{
-  const user = await ensureAnonymous();
-  const playerRef = doc(db,"players",user.uid);
+  const user=await ensureAnonymous();
+  const memberRef=doc(membersRef,user.uid);
 
-  const assigned = await runTransaction(db,async tx=>{
-   const gameSnap = await tx.get(gameRef);
-   const playerSnap = await tx.get(playerRef);
+  const assigned=await runTransaction(db,async tx=>{
+   const gameSnap=await tx.get(gameRef);
+   const memberSnap=await tx.get(memberRef);
 
    if(!gameSnap.exists()) throw new Error("Game இல்லை");
 
-   if(playerSnap.exists()){
-    return playerSnap.data().number;
+   if(memberSnap.exists()){
+    return memberSnap.data().number;
    }
 
-   const round = gameSnap.data().round;
-   const numberRefs = [];
+   const game=gameSnap.data();
+   const used=game.usedNumbers || [];
+   const available=[];
 
    for(let n=1;n<=12;n++){
-    numberRefs.push(doc(db,"numbers",String(n)));
-   }
-
-   const numberSnaps = [];
-   for(const ref of numberRefs){
-    numberSnaps.push(await tx.get(ref));
-   }
-
-   const available = [];
-   for(let i=0;i<12;i++){
-    if(!numberSnaps[i].exists()){
-     available.push(i+1);
-    }
+    if(!used.includes(n)) available.push(n);
    }
 
    if(available.length===0){
     throw new Error("அனைத்து எண்களும் வழங்கப்பட்டுவிட்டன");
    }
 
-   const selected =
-    available[Math.floor(Math.random()*available.length)];
+   const selected=available[
+    Math.floor(Math.random()*available.length)
+   ];
 
-   const numberRef = doc(db,"numbers",String(selected));
-
-   tx.set(numberRef,{
-    number:selected,
-    round:round,
-    taken:true
+   tx.update(gameRef,{
+    usedNumbers:[...used,selected]
    });
 
-   tx.set(playerRef,{
+   tx.set(memberRef,{
     name:name,
     number:selected,
-    round:round,
+    hasSpun:true,
+    round:game.round,
     createdAt:new Date().toISOString()
    });
 
@@ -193,10 +199,8 @@ $("spinBtn").onclick = async () => {
 
   $("result").innerText=assigned;
   $("spinMessage").innerText="உங்கள் எண் உறுதிசெய்யப்பட்டது!";
-  $("spinBtn").disabled=true;
-
  }catch(e){
-  $("spinMessage").innerText=e.message;
+  $("spinMessage").innerText="பிழை: "+e.message;
   $("spinBtn").disabled=false;
  }
 };
@@ -206,10 +210,7 @@ $("adminLoginBtn").onclick = async () => {
  const password=$("adminPassword").value;
 
  try{
-  const credential=await signInWithEmailAndPassword(
-   auth,email,password
-  );
-
+  const credential=await signInWithEmailAndPassword(auth,email,password);
   const adminRef=doc(db,"admins",credential.user.uid);
   const adminSnap=await getDoc(adminRef);
 
@@ -221,7 +222,6 @@ $("adminLoginBtn").onclick = async () => {
   $("adminMessage").innerText="Admin Login வெற்றி";
   $("adminPanel").classList.remove("hidden");
   await loadResults();
-
  }catch(e){
   $("adminMessage").innerText="Login Error: "+e.message;
  }
@@ -229,18 +229,16 @@ $("adminLoginBtn").onclick = async () => {
 
 async function loadResults(){
  const gameSnap=await getDoc(gameRef);
- const round=gameSnap.data().round;
+ if(!gameSnap.exists()) throw new Error("Game இல்லை");
 
- const snapshot=await getDocs(collection(db,"players"));
+ const round=gameSnap.data().round;
+ const snapshot=await getDocs(membersRef);
  currentResults=[];
 
  snapshot.forEach(d=>{
   const p=d.data();
-  if(p.round===round){
-   currentResults.push({
-    name:p.name,
-    number:p.number
-   });
+  if(p.round===round && p.hasSpun===true){
+   currentResults.push({name:p.name,number:p.number});
   }
  });
 
@@ -248,10 +246,10 @@ async function loadResults(){
 
  $("adminCount").innerText=
   "Round "+round+" | Spin செய்தவர்கள்: "+
-  currentResults.length+" / 12";
+  currentResults.length+" / 12 | மீதம்: "+
+  (12-currentResults.length);
 
  $("adminResults").innerHTML="";
-
  currentResults.forEach(p=>{
   const div=document.createElement("div");
   div.className="result";
@@ -261,11 +259,8 @@ async function loadResults(){
 }
 
 $("refreshBtn").onclick=async()=>{
- try{
-  await loadResults();
- }catch(e){
-  $("adminMessage").innerText=e.message;
- }
+ try{await loadResults();}
+ catch(e){$("adminMessage").innerText=e.message;}
 };
 
 $("csvBtn").onclick=()=>{
@@ -290,18 +285,16 @@ $("newRoundBtn").onclick=async()=>{
  if(!confirm("புதிய சுற்றை ஆரம்பிக்கவா?"))return;
 
  try{
-  const players=await getDocs(collection(db,"players"));
-  const numbers=await getDocs(collection(db,"numbers"));
+  const snapshot=await getDocs(membersRef);
   const gameSnap=await getDoc(gameRef);
-
   const batch=writeBatch(db);
 
-  players.forEach(d=>batch.delete(d.ref));
-  numbers.forEach(d=>batch.delete(d.ref));
+  snapshot.forEach(d=>batch.delete(d.ref));
 
   batch.update(gameRef,{
    round:gameSnap.data().round+1,
-   status:"waiting"
+   status:"waiting",
+   usedNumbers:[]
   });
 
   await batch.commit();
@@ -310,7 +303,6 @@ $("newRoundBtn").onclick=async()=>{
   $("result").innerText="?";
   $("adminMessage").innerText="புதிய சுற்று ஆரம்பிக்கப்பட்டது";
   await loadResults();
-
  }catch(e){
   $("adminMessage").innerText="பிழை: "+e.message;
  }
