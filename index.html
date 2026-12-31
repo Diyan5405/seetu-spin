@@ -1,44 +1,24 @@
+
 <!DOCTYPE html>
 <html lang="ta">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Seetu Spin</title>
+<title>SEETU SPIN</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#101827;
- color:white;
- text-align:center;
-}
-header{padding:25px;background:#17243a}
+body{margin:0;background:#101827;color:white;font-family:Arial;text-align:center}
+header{background:#17243a;padding:24px}
 h1{color:#ffd54a;margin:0}
-main{padding:20px;max-width:450px;margin:auto}
-.card{
- background:#1d2c44;
- border-radius:18px;
- padding:22px;
- margin-top:20px;
-}
-input{
- width:100%;padding:14px;
- border-radius:10px;border:0;
- font-size:17px;margin:10px 0;
-}
-button{
- width:100%;padding:15px;
- border:0;border-radius:12px;
- background:#ffc928;color:#172033;
- font-weight:bold;font-size:18px;
- margin-top:12px;
-}
-.number{
- font-size:75px;color:#ffd54a;
- font-weight:bold;margin:20px;
-}
-.small{color:#b9c7d9;font-size:14px}
+main{max-width:480px;margin:auto;padding:16px}
+.card{background:#1d2c44;padding:20px;border-radius:16px;margin:16px 0}
+input{width:100%;padding:14px;border:0;border-radius:9px;margin:8px 0;font-size:16px}
+button{width:100%;padding:14px;border:0;border-radius:10px;background:#ffc928;color:#172033;font-size:17px;font-weight:bold;margin-top:10px}
+button:disabled{opacity:.5}
+.number{font-size:80px;color:#ffd54a;font-weight:bold;margin:15px}
+.small{color:#b9c7d9;font-size:13px}
+.hidden{display:none}
+.result{text-align:left;padding:10px;border-bottom:1px solid #40516a}
 </style>
 </head>
 <body>
@@ -46,30 +26,301 @@ button{
 <h1>🎯 SEETU SPIN</h1>
 <p>12 Players • 12 Numbers</p>
 </header>
+
 <main>
 <div class="card">
 <h2>பங்கேற்பாளர் பதிவு</h2>
-<input id="playerName" placeholder="உங்கள் பெயரை எழுதுங்கள்">
-<button onclick="joinGame()">JOIN</button>
+<input id="playerName" placeholder="உங்கள் பெயர்">
+<button id="joinBtn">JOIN</button>
+<p id="joinMessage" class="small"></p>
 </div>
+
 <div class="card">
 <h2>உங்கள் எண்</h2>
 <div class="number" id="result">?</div>
-<button onclick="spinGame()">START SPIN</button>
-<p class="small" id="message">பதிவு செய்த பின்னர் Spin செய்யுங்கள்</p>
+<button id="spinBtn" disabled>START SPIN</button>
+<p id="spinMessage" class="small">முதலில் JOIN செய்யுங்கள்</p>
+</div>
+
+<div class="card">
+<h2>ADMIN LOGIN</h2>
+<input id="adminEmail" type="email" placeholder="Admin Email">
+<input id="adminPassword" type="password" placeholder="Admin Password">
+<button id="adminLoginBtn">ADMIN LOGIN</button>
+<p id="adminMessage" class="small"></p>
+</div>
+
+<div class="card hidden" id="adminPanel">
+<h2>ADMIN DASHBOARD</h2>
+<p id="adminCount"></p>
+<div id="adminResults"></div>
+<button id="csvBtn">DOWNLOAD EXCEL CSV</button>
+<button id="refreshBtn">REFRESH RESULTS</button>
+<button id="newRoundBtn">START NEW ROUND</button>
+<button id="logoutBtn">LOGOUT</button>
 </div>
 </main>
-<script>
-function joinGame(){
- const name=document.getElementById("playerName").value.trim();
- if(!name){alert("உங்கள் பெயரை உள்ளிடுங்கள்");return;}
- localStorage.setItem("seetuName",name);
- document.getElementById("message").innerText="வரவேற்கிறோம் "+name;
+
+<script type="module">
+import {initializeApp} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+ getAuth, signInAnonymously, signInWithEmailAndPassword,
+ signOut
+} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+ getFirestore, doc, getDoc, collection, getDocs,
+ runTransaction, writeBatch, updateDoc
+} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyCBUjrSBl_DH_wF_kKLk5In4N31zy9rB3OM",
+ authDomain: "seetu-spin.firebaseapp.com",
+ projectId: "seetu-spin",
+ storageBucket: "seetu-spin.firebasestorage.app",
+ messagingSenderId: "727383734818",
+ appId: "1:727383734818:web:26af7addb207863127e87b",
+ measurementId: "G-JNTZL7T4PT"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const gameRef = doc(db,"games","main");
+
+let currentResults = [];
+
+const $ = id => document.getElementById(id);
+
+async function ensureAnonymous(){
+ if(!auth.currentUser){
+  await signInAnonymously(auth);
+ }
+ return auth.currentUser;
 }
-function spinGame(){
- alert("Firebase பாதுகாப்பான எண் ஒதுக்கீடு இணைக்கப்பட்ட பிறகு Spin செயல்படும்.");
+
+$("joinBtn").onclick = async () => {
+ const name = $("playerName").value.trim();
+
+ if(!name){
+  $("joinMessage").innerText="உங்கள் பெயரை உள்ளிடுங்கள்";
+  return;
+ }
+
+ try{
+  await ensureAnonymous();
+  localStorage.setItem("seetuName",name);
+  $("joinMessage").innerText="வரவேற்கிறோம் "+name;
+  $("spinBtn").disabled=false;
+  $("spinMessage").innerText="START SPIN அழுத்துங்கள்";
+ }catch(e){
+  $("joinMessage").innerText="பிழை: "+e.message;
+ }
+};
+
+$("spinBtn").onclick = async () => {
+ const name = localStorage.getItem("seetuName");
+ if(!name){
+  $("spinMessage").innerText="முதலில் JOIN செய்யுங்கள்";
+  return;
+ }
+
+ $("spinBtn").disabled=true;
+ $("spinMessage").innerText="எண் தேர்வு செய்யப்படுகிறது...";
+
+ try{
+  const user = await ensureAnonymous();
+  const playerRef = doc(db,"players",user.uid);
+
+  const assigned = await runTransaction(db,async tx=>{
+   const gameSnap = await tx.get(gameRef);
+   const playerSnap = await tx.get(playerRef);
+
+   if(!gameSnap.exists()) throw new Error("Game இல்லை");
+
+   if(playerSnap.exists()){
+    return playerSnap.data().number;
+   }
+
+   const round = gameSnap.data().round;
+   const numberRefs = [];
+
+   for(let n=1;n<=12;n++){
+    numberRefs.push(doc(db,"numbers",String(n)));
+   }
+
+   const numberSnaps = [];
+   for(const ref of numberRefs){
+    numberSnaps.push(await tx.get(ref));
+   }
+
+   const available = [];
+   for(let i=0;i<12;i++){
+    if(!numberSnaps[i].exists()){
+     available.push(i+1);
+    }
+   }
+
+   if(available.length===0){
+    throw new Error("அனைத்து எண்களும் வழங்கப்பட்டுவிட்டன");
+   }
+
+   const selected =
+    available[Math.floor(Math.random()*available.length)];
+
+   const numberRef = doc(db,"numbers",String(selected));
+
+   tx.set(numberRef,{
+    number:selected,
+    round:round,
+    taken:true
+   });
+
+   tx.set(playerRef,{
+    name:name,
+    number:selected,
+    round:round,
+    createdAt:new Date().toISOString()
+   });
+
+   return selected;
+  });
+
+  $("result").innerText=assigned;
+  $("spinMessage").innerText="உங்கள் எண் உறுதிசெய்யப்பட்டது!";
+  $("spinBtn").disabled=true;
+
+ }catch(e){
+  $("spinMessage").innerText=e.message;
+  $("spinBtn").disabled=false;
+ }
+};
+
+$("adminLoginBtn").onclick = async () => {
+ const email=$("adminEmail").value.trim();
+ const password=$("adminPassword").value;
+
+ try{
+  const credential=await signInWithEmailAndPassword(
+   auth,email,password
+  );
+
+  const adminRef=doc(db,"admins",credential.user.uid);
+  const adminSnap=await getDoc(adminRef);
+
+  if(!adminSnap.exists() || adminSnap.data().role!=="admin"){
+   await signOut(auth);
+   throw new Error("Admin அனுமதி இல்லை");
+  }
+
+  $("adminMessage").innerText="Admin Login வெற்றி";
+  $("adminPanel").classList.remove("hidden");
+  await loadResults();
+
+ }catch(e){
+  $("adminMessage").innerText="Login Error: "+e.message;
+ }
+};
+
+async function loadResults(){
+ const gameSnap=await getDoc(gameRef);
+ const round=gameSnap.data().round;
+
+ const snapshot=await getDocs(collection(db,"players"));
+ currentResults=[];
+
+ snapshot.forEach(d=>{
+  const p=d.data();
+  if(p.round===round){
+   currentResults.push({
+    name:p.name,
+    number:p.number
+   });
+  }
+ });
+
+ currentResults.sort((a,b)=>a.number-b.number);
+
+ $("adminCount").innerText=
+  "Round "+round+" | Spin செய்தவர்கள்: "+
+  currentResults.length+" / 12";
+
+ $("adminResults").innerHTML="";
+
+ currentResults.forEach(p=>{
+  const div=document.createElement("div");
+  div.className="result";
+  div.textContent=p.number+" - "+p.name;
+  $("adminResults").appendChild(div);
+ });
 }
+
+$("refreshBtn").onclick=async()=>{
+ try{
+  await loadResults();
+ }catch(e){
+  $("adminMessage").innerText=e.message;
+ }
+};
+
+$("csvBtn").onclick=()=>{
+ let csv="Name,Number\n";
+ currentResults.forEach(p=>{
+  const safeName='"'+String(p.name).replace(/"/g,'""')+'"';
+  csv+=safeName+","+p.number+"\n";
+ });
+
+ const blob=new Blob(["\uFEFF"+csv],{
+  type:"text/csv;charset=utf-8;"
+ });
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="Seetu-Spin-Results.csv";
+ a.click();
+ URL.revokeObjectURL(url);
+};
+
+$("newRoundBtn").onclick=async()=>{
+ if(!confirm("புதிய சுற்றை ஆரம்பிக்கவா?"))return;
+
+ try{
+  const players=await getDocs(collection(db,"players"));
+  const numbers=await getDocs(collection(db,"numbers"));
+  const gameSnap=await getDoc(gameRef);
+
+  const batch=writeBatch(db);
+
+  players.forEach(d=>batch.delete(d.ref));
+  numbers.forEach(d=>batch.delete(d.ref));
+
+  batch.update(gameRef,{
+   round:gameSnap.data().round+1,
+   status:"waiting"
+  });
+
+  await batch.commit();
+
+  currentResults=[];
+  $("result").innerText="?";
+  $("adminMessage").innerText="புதிய சுற்று ஆரம்பிக்கப்பட்டது";
+  await loadResults();
+
+ }catch(e){
+  $("adminMessage").innerText="பிழை: "+e.message;
+ }
+};
+
+$("logoutBtn").onclick=async()=>{
+ await signOut(auth);
+ $("adminPanel").classList.add("hidden");
+ $("adminMessage").innerText="Logout";
+};
 </script>
 </body>
 </html>
-<!-- Seetu Spin update -->
