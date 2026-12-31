@@ -34,7 +34,7 @@ button:disabled{opacity:.5}
 <p id="joinMessage" class="small"></p>
 </div>
 
-<div class="card">
+<div class="card hidden" id="spinPage">
 <h2>உங்கள் எண்</h2>
 <div class="number" id="result">?</div>
 <button id="spinBtn" disabled>START SPIN</button>
@@ -130,6 +130,8 @@ $("joinBtn").onclick = async () => {
   localStorage.setItem("seetuName",name);
   localStorage.setItem("seetuUid",user.uid);
   $("joinMessage").innerText="வரவேற்கிறோம் "+name;
+  $("spinPage").classList.remove("hidden");
+  $("joinBtn").parentElement.classList.add("hidden");
 
   const already=await showExistingNumber(user.uid);
   if(!already){
