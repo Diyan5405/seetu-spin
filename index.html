@@ -75,19 +75,19 @@ button:disabled{opacity:.5}
 <body>
 <header>
 <h1>🎯 சீட்டு குலுக்கல்</h1>
-<p>12 Players • 12 Numbers</p>
+<p>12 பேர் • 12 சீட்டு • மாதம் 100,000 ரூபா</p>
 </header>
 
 <main>
 <div class="card">
 <h2>சீட்டு எடுப்பவர்</h2>
-<input id="playerName" placeholder="உங்கள் பெயர்">
+<input id="playerName" placeholder="சீட்டு எடுப்பவர் பெயர்">
 <button id="joinBtn">JOIN</button>
 <p id="joinMessage" class="small"></p>
 </div>
 
 <div class="card hidden" id="spinPage">
-<h2>உங்கள் எண்</h2>
+<h2>உங்கள் சீட்டு</h2>
  <p id="welcomeMember">Welcome!</p>
  <div class="wheel-area">
   <div class="pointer">▼</div>
@@ -226,7 +226,7 @@ $("spinBtn").onclick = async () => {
  }
 
  $("spinBtn").disabled=true;
- $("spinMessage").innerText="எண் தேர்வு செய்யப்படுகிறது...";
+ $("spinMessage").innerText="சீட்டு குலுக்கப்படுகிறது...";
 
  try{
   const user=await ensureAnonymous();
@@ -278,11 +278,11 @@ $("wheel").style.transform =
   `rotate(${stopAngle}deg)`;
 
 $("spinMessage").innerText =
-  "ராட்டினம் சுழல்கிறது...";
+  "சீட்டு குலுக்கப்படுகிறது...";
 
-await new Promise(resolve => setTimeout(resolve, 8200));
+await new Promise(resolve => setTimeout(resolve, 15000));
   $("result").innerText=assigned;
-  $("spinMessage").innerText="உங்கள் எண் உறுதிசெய்யப்பட்டது!";
+  $("spinMessage").innerText="உங்கள் சீட்டு உறுதிசெய்யப்பட்டது!";
  }catch(e){
   $("spinMessage").innerText="பிழை: "+e.message;
   $("spinBtn").disabled=false;
