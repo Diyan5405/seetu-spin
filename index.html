@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SEETU SPIN</title>
+<title>சீட்டு குலுக்கல்</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101827;color:white;font-family:Arial;text-align:center}
@@ -74,13 +74,13 @@ button:disabled{opacity:.5}
 </head>
 <body>
 <header>
-<h1>🎯 SEETU SPIN</h1>
+<h1>🎯 சீட்டு குலுக்கல்</h1>
 <p>12 Players • 12 Numbers</p>
 </header>
 
 <main>
 <div class="card">
-<h2>பங்கேற்பாளர் பதிவு</h2>
+<h2>சீட்டு எடுப்பவர்</h2>
 <input id="playerName" placeholder="உங்கள் பெயர்">
 <button id="joinBtn">JOIN</button>
 <p id="joinMessage" class="small"></p>
@@ -88,6 +88,7 @@ button:disabled{opacity:.5}
 
 <div class="card hidden" id="spinPage">
 <h2>உங்கள் எண்</h2>
+ <p id="welcomeMember">Welcome!</p>
  <div class="wheel-area">
   <div class="pointer">▼</div>
   <div class="wheel" id="wheel"></div>
@@ -195,7 +196,8 @@ $("joinBtn").onclick = async () => {
   const user=await ensureAnonymous();
   localStorage.setItem("seetuName",name);
   localStorage.setItem("seetuUid",user.uid);
-  $("joinMessage").innerText="வரவேற்கிறோம் "+name;
+  $("joinMessage").innerText="WELCOME "+name;
+  $("welcomeMember").innerText="Welcome, "+name+"!";
   $("spinPage").classList.remove("hidden");
   $("joinBtn").parentElement.classList.add("hidden");
 
@@ -271,7 +273,7 @@ $("wheel").style.transform =
 $("spinMessage").innerText =
   "ராட்டினம் சுழல்கிறது...";
 
-await new Promise(resolve => setTimeout(resolve, 5200));
+await new Promise(resolve => setTimeout(resolve, 8200));
   $("result").innerText=assigned;
   $("spinMessage").innerText="உங்கள் எண் உறுதிசெய்யப்பட்டது!";
  }catch(e){
